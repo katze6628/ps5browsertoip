@@ -1,160 +1,164 @@
 PS5 IP Browser
 
-PS5 IP Browser is a small homebrew payload for jailbroken PlayStation 5 consoles. It allows you to launch the PS5's built-in web browser directly at a custom URL of your choice.
+Open the PS5's built-in web browser directly at your own IP address or custom URL.
 
-For example, you can configure it to open a locally hosted website, a Python web server, or any other web page accessible from your PS5.
+PS5 IP Browser is a lightweight homebrew payload that allows you to launch the PlayStation 5's built-in web browser at a destination of your choice.
 
-In addition to opening the browser, the payload creates a permanent "IP Browser" tile in the Media section of the PS5 home screen. The tile remains available even after restarting your console.
+It can also create a dedicated IP Browser tile in the Media section of the PS5 home screen. Once installed, simply select the tile to open your configured website.
 
-Once installed, simply select the tile to open your configured URL. You don't need a PC or an ELF loader every time you want to use it.
+No need to manually enter an IP address every time.
 
-What You Need
-A jailbroken PS5 with a working jailbreak.
-An ELF loader listening on port 9021, such as elfldr, etaHEN, or kstuff + websrv.
-Linux, WSL, or macOS with make, python3, and Pillow installed.
-The ps5-payload-sdk, extracted to /opt/ps5-payload-sdk.
+Features
+Custom URL support – Configure your own IP address, port, or complete URL.
+Home screen integration – Creates a dedicated tile in the PS5 Media section.
+Persistent tile – The tile remains available after restarting the console.
+Direct browser launch – Opens the built-in PS5 web browser automatically.
+Open-only payload – Launch the browser without modifying the home screen.
+Uninstaller – Easily remove the installed home screen tile.
+Multiple tiles – Create multiple tiles with different destinations.
+Requirements
+A jailbroken PlayStation 5.
+A working ELF loader listening on port 9021, such as elfldr, etaHEN, or another compatible loader.
+Linux, WSL, or macOS.
+make, python3, and Pillow.
+PS5 Payload SDK.
 
-Install the SDK:
+Important: This project requires a jailbroken PS5 to execute the payload. It is not designed to run on a stock, non-jailbroken console.
 
-bash
-wget https://github.com/ps5-payload-dev/sdk/releases/latest/download/ps5-payload-sdk.zip
-sudo unzip -d /opt ps5-payload-sdk.zip
+Installation
+1. Install the PS5 Payload SDK
 
+Download the latest SDK release:
 
-Install Pillow if you haven't already:
+https://github.com/ps5-payload-dev/sdk/releases
 
+Extract it to:
+
+/opt/ps5-payload-sdk
+
+2. Install Python dependencies
 bash
 pip install pillow
 
-Building the Payload
+3. Configure your destination URL
 
-You can configure the destination URL when building the payload.
+Before building, specify your own IP address or URL.
 
 Examples:
 
+Open a server using its IP address:
+
 bash
-# Open your server using its IP address
 make IP=YOUR_SERVER_IP
 
-# Open your server using a custom port
+
+Use a custom port:
+
+bash
 make IP=YOUR_SERVER_IP PORT=8080
 
-# Specify a complete URL
+
+Specify a complete URL:
+
+bash
 make URL=http://YOUR_SERVER_IP:3000/menu.html
 
-# Customize the name displayed on the PS5 home screen
+
+Customize the home screen tile name:
+
+bash
 make IP=YOUR_SERVER_IP APP_NAME="My Server"
 
 
-The IP address and URL are embedded into the ELF during compilation.
-
-If you want to change the destination later, simply rebuild the payload with the new IP address or URL.
-
-Invalid URLs, such as javascript:, are rejected.
+Important: Your destination URL is embedded into the payload during compilation. You must rebuild the payload whenever you want to change the destination.
 
 Build Output
 
-The following files will be generated in the build/ directory:
+The following ELF files are generated in the build/ directory:
 
 File	Description
-ip-browser.elf	Installs or updates the Media tile and opens the browser.
-ip-browser-open-only.elf	Opens the browser without modifying the PS5 home screen.
-ip-browser-uninstall.elf	Removes the IP Browser tile from the home screen.
-Sending the Payload to Your PS5
+ip-browser.elf	Installs/updates the Media tile and opens the browser.
+ip-browser-open-only.elf	Opens the browser without modifying the home screen.
+ip-browser-uninstall.elf	Removes the IP Browser tile.
+Sending the Payload
 
-If your PS5 is connected to the same network and your ELF loader is listening on port 9021, you can send the payload directly:
+Make sure your PS5 is jailbroken and an ELF loader is running.
+
+To build and send the payload directly:
 
 bash
 make send PS5_HOST=YOUR_PS5_IP
 
 
-This command builds and sends ip-browser.elf to your PS5.
-
-Alternatively, you can send the ELF manually:
+Alternatively, send the ELF manually:
 
 bash
 nc -q0 YOUR_PS5_IP 9021 < build/ip-browser.elf
 
 
-You can also load the ELF through the payload list in etaHEN or another compatible payload manager.
+You can also load the ELF through etaHEN or another compatible payload manager.
 
-Important: You only need to run ip-browser.elf once to install the tile. After installation, you can launch your configured website directly from the PS5 Media section.
+You only need to install the main payload once. After installation, the IP Browser tile can be used directly from the PS5 home screen.
 
-How It Works
-1. Launching the Browser
+Multiple Browser Tiles
 
-The payload uses:
+You can create multiple tiles pointing to different destinations by changing the title ID.
 
-sceSystemServiceLaunchWebBrowser(url, NULL)
-
-This function, provided by libSceSystemService, launches the PS5's built-in web browser at the specified URL.
-
-It initializes sceUserService before launching the browser.
-
-2. Creating the Home Screen Tile
-
-The payload creates the following directory:
-
-/user/app/IPBR00001/sce_sys/
-
-It generates and writes:
-
-param.json – Contains the application metadata and destination URL.
-icon0.png – The tile icon displayed on the PS5 home screen.
-
-The application is registered using:
-
-sceAppInstUtilAppInstallTitleDir
-
-The param.json file contains:
-
-applicationCategoryType: 65536 – Identifies the application as a Media item.
-deeplinkUri – Contains the URL that the browser should open.
-
-This allows the PS5 to launch the browser directly from the tile without requiring a traditional application executable (eboot.bin).
-
-3. Generating the Assets
-
-The script tools/gen_assets.py automatically generates:
-
-The param.json configuration file.
-A 512 × 512 pixel icon displaying the configured IP address.
-Troubleshooting
-
-Nothing happens or an error appears (0x8…):
-
-Make sure your jailbreak is active.
-Check that your ELF loader is running.
-Verify that the loader is listening on port 9021.
-
-The tile does not appear:
-
-Restart your PS5 or reopen the Media section.
-Run ip-browser.elf again if necessary.
-
-The website does not load:
-
-Make sure your server is accessible from your PS5.
-Check that both devices are connected to a network that allows communication between them.
-Verify that the IP address and port are correct.
-Test the URL from another device on the same network.
-
-Need multiple tiles with different URLs?
-
-You can specify a different title ID when building:
+Example:
 
 bash
-make TITLE_ID=IPBR00002 IP=YOUR_SERVER_IP
+make TITLE_ID=IPBR00001 IP=YOUR_SERVER_IP
+
+bash
+make TITLE_ID=IPBR00002 IP=ANOTHER_SERVER_IP
 
 
-Each title ID must consist of exactly four uppercase letters followed by five digits.
+Each title ID must contain exactly four uppercase letters followed by five digits.
 
-For example:
+How It Works
 
-IPBR00001
-IPBR00002
-IPBR00003
+PS5 IP Browser uses existing PS5 system functions to launch the built-in web browser.
 
-This allows you to create multiple browser tiles, each pointing to a different website or server.
+sceSystemServiceLaunchWebBrowser launches the browser at the configured URL.
+sceUserServiceInitialize initializes the user service.
+sceAppInstUtilAppInstallTitleDir registers the custom Media tile.
+param.json contains the application metadata and destination URL.
+icon0.png contains the generated home screen icon.
 
-Summary: PS5 IP Browser makes it easy to access your own web servers and websites directly from the PS5 home screen. Configure your destination URL once, install the payload, and launch your website whenever you want using the dedicated Media tile.
+The payload generates the required application assets during compilation. A traditional application executable (eboot.bin) is not required for this tile-based approach.
+
+Testing
+
+This project was vibe-coded with AI assistance and subsequently tested by a human on real PS5 hardware.
+
+Tested configuration:
+
+Console: PlayStation 5
+Firmware: 13.60
+Jailbreak: Active
+
+The project has been tested on an actual jailbroken PS5 rather than relying exclusively on emulation or static code inspection.
+
+A jailbreak and compatible ELF loader are required to execute the payload.
+
+Credits & Acknowledgements
+
+Special thanks to the developers and contributors of the tools and projects that make PS5 homebrew development possible.
+
+PS5 Payload SDK – For the PS5 payload development toolchain.
+ps5-payload-dev – For their PS5 homebrew development tools and resources.
+etaHEN – For the PS5 homebrew environment.
+OpenAI – For AI-assisted development.
+Disclaimer
+
+This project is provided for educational and homebrew development purposes.
+
+Use it at your own risk. The author is not responsible for any damage, data loss, or other issues resulting from its use.
+
+PlayStation is a trademark of Sony Interactive Entertainment. This project is unofficial and is not affiliated with or endorsed by Sony.
+
+License
+
+See the LICENSE file for licensing information.
+
+Made for the PS5 homebrew community.
